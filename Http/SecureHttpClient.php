@@ -344,8 +344,11 @@ class SecureHttpClient
 
     private function handleClientException(Request $request, \Exception $exception)
     {
-        if ($exception instanceof RequestException && $exception->getResponse() instanceof ResponseInterface) {
-            $this->lastResponse = $exception->getResponse();
+        // Guzzle 8 only exposes the response on ResponseException, Guzzle 7 on every RequestException.
+        $response = $exception instanceof RequestException && method_exists($exception, 'getResponse') ? $exception->getResponse() : null;
+
+        if ($response instanceof ResponseInterface) {
+            $this->lastResponse = $response;
 
             throw $this->errorHandler->createAcmeExceptionForResponse($request, $this->lastResponse, $exception);
         }
